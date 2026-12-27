@@ -1,0 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap');
+*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#14231d;font:16px/1.5 Barlow,sans-serif}
+main{max-width:34rem;margin:auto}header{background:#0f3d2e;color:#fff;padding:1rem}header p,h1,h2{margin:0}h1{font-size:1rem}
+.score{font:700 5rem/1 'Barlow Condensed',sans-serif;color:#ffd23f}
+nav{display:flex;position:sticky;top:0;background:#fff}nav button{flex:1;border:0;background:none;color:inherit}
+nav [aria-pressed=true]{border-bottom:4px solid #b3261e}
+button,input{font:inherit;min-height:44px;padding:.5rem}:focus-visible{outline:3px solid #e8a200}
+section,[role=alert]{padding:0 1rem}[role=alert]{color:#b3261e}ol{list-style:none;padding:0 1rem}
+li{display:flex;gap:.75rem;padding:.5rem 0;border-bottom:1px solid #d5ded9;overflow-wrap:anywhere}li b:last-child:not(:first-child){margin-left:auto}
+.ball{flex:none;width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;background:#dfe7e3}
+.big{background:#ffd23f}.out{background:#b3261e;color:#fff}.stack{display:grid;gap:.5rem}
