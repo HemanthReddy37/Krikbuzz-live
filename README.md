@@ -8,11 +8,12 @@ Tests: `npm test` (add `BASE_URL=http://localhost:3000` for the contract test).
 Deploy: any Node host with WebSocket support; build `npm install && npm run build`, start `npm start`.
 
 ## Test logins
-Admin: ADMIN_EMAIL / ADMIN_PASSWORD from the environment. Fan: sign up in the app (add your demo fan here).
+Admin: ADMIN_EMAIL / ADMIN_PASSWORD from the environment. Fan: fan@krikbuzz.test / watchcricket (created at startup).
 
 ## Feature status
 Built, not yet verified end to end: M1-M7, G1 (Redis pub/sub).
-Not built: G2, push, PWA, voice.
+Added, not yet verified: G2 innings summary, voice "Ask the match".
+Not built: push, PWA.
 
 ## AI usage log
 - Claude: generated the initial server, client, tests and docs. Record your own testing and changes here.
