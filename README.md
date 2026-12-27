@@ -17,3 +17,6 @@ Not built: push, PWA.
 
 ## AI usage log
 - Claude: generated the initial server, client, tests and docs. Record your own testing and changes here.
+
+## Live demo
+https://krikbuzz-live-2vg0.onrender.com
