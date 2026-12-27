@@ -23,6 +23,7 @@ const redis = createClient({ url: REDIS_URL }); redis.on('error', console.error)
 const sub = redis.duplicate(); sub.on('error', console.error); await sub.connect();
 
 const MATCHES = [{ id: 'demo', teams: ['Hyderabad Hawks', 'Mumbai Mariners'], status: 'live' }];
+const summaries = db.collection('summaries');
 const clean = ({ _id, ...x }) => x;
 const lastBall = matchId => balls.findOne({ matchId }, { sort: { seq: -1 } });
 const publish = msg => redis.publish('events', JSON.stringify(msg));
@@ -35,10 +36,19 @@ async function step(matchId) {
   await publish(clean(ball));
   const done = L.inningsOver(ball.score) || (!ball.wide && ball.score.legal % 6 === 0);
   if (done) await scoreOver(ball);
+  if (L.inningsOver(ball.score)) summarise(ball).catch(console.error);
   AI.commentary(ball).then(async text => {   // never awaited: the feed does not wait for AI
     await balls.updateOne({ matchId, seq: ball.seq }, { $set: { text } });
     await publish({ type: 'commentary', matchId, seq: ball.seq, text });
   }).catch(console.error);
+}
+
+async function summarise({ matchId, innings }) {
+  const list = await balls.find({ matchId, innings }).sort({ seq: 1 }).toArray();
+  const highlights = ['score', 'top_scorer', 'top_bowler'].map(i => L.answer(i, list));
+  const doc = { type: 'summary', matchId, innings, highlights, headline: await AI.headline(highlights) };
+  await summaries.insertOne({ ...doc });
+  await publish(doc);
 }
 
 async function scoreOver({ matchId, innings, over }) {
@@ -81,8 +91,18 @@ app.post('/api/auth/login', async (req, res) => {
 
 app.get('/api/matches', (req, res) => res.json({ matches: MATCHES }));
 app.get('/api/matches/:id/balls', match, async (req, res) => {
-  const list = await balls.find({ matchId: req.params.id, seq: { $gt: Number(req.query.since) || 0 } }).sort({ seq: 1 }).toArray();
-  res.json({ balls: list.map(clean) });
+  res.type('json').write('{"balls":[');
+  let sep = '';
+  for await (const b of balls.find({ matchId: req.params.id, seq: { $gt: Number(req.query.since) || 0 } }).sort({ seq: 1 })) {
+    if (res.destroyed) return;
+    if (!res.write(sep + JSON.stringify(clean(b)))) await new Promise(r => { res.once('drain', r); res.once('close', r); });
+    sep = ',';
+  }
+  res.end(']}');
+});
+app.get('/api/matches/:id/summary', match, async (req, res) => {
+  const doc = await summaries.findOne({ matchId: req.params.id }, { sort: { innings: -1 } });
+  res.json({ summary: doc && clean(doc) });
 });
 app.post('/api/matches/:id/predictions', match, auth, async (req, res) => {
   const { innings, over, bucket } = req.body ?? {};
@@ -151,7 +171,8 @@ wss.on('connection', async (ws, req) => {
     const since = q.has('since') ? Number(q.get('since')) || 0 : Math.max(0, ((await lastBall(ws.matchId))?.seq ?? 0) - 30);
     let sent = since;
     for await (const b of balls.find({ matchId: ws.matchId, seq: { $gt: since } }).sort({ seq: 1 })) {
-      send(ws, clean(b)); sent = b.seq;
+      if (ws.readyState !== 1) return;
+      await new Promise(r => ws.send(JSON.stringify(clean(b)), r)); sent = b.seq;
     }
     for (const m of ws.queue) if (m.type !== 'ball' || m.seq > sent) send(ws, m);
     ws.queue = null;
@@ -166,6 +187,9 @@ setInterval(() => wss.clients.forEach(ws => { if (!ws.alive) return ws.terminate
 if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) await users.updateOne(
   { email: process.env.ADMIN_EMAIL.toLowerCase() },
   { $set: { role: 'admin', name: 'Admin', hash: await bcrypt.hash(process.env.ADMIN_PASSWORD, 10) } }, { upsert: true });
+
+await users.updateOne({ email: 'fan@krikbuzz.test' },
+  { $setOnInsert: { role: 'fan', name: 'Demo Fan', hash: await bcrypt.hash('watchcricket', 10) } }, { upsert: true });
 
 // One simulator across all instances, elected through a Redis lock.
 const me = randomUUID(); let busy = false;
