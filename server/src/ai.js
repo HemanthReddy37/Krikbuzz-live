@@ -5,7 +5,7 @@ async function llm(system, user) {
   if (!LLM_KEY) throw new Error('no LLM');
   const r = await fetch(LLM_URL, { method: 'POST', signal: AbortSignal.timeout(4000),
     headers: { authorization: `Bearer ${LLM_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: LLM_MODEL, temperature: 0.3, max_tokens: 60,
+    body: JSON.stringify({ model: LLM_MODEL, temperature: 0.3, max_tokens: 500, reasoning_effort: 'low',
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
   if (!r.ok) throw new Error(`LLM ${r.status}`);
   return (await r.json()).choices[0].message.content.trim();
@@ -32,4 +32,11 @@ export async function classify(question, players) {
     const out = await llm(`Classify a question about the CURRENT innings. Reply with one word: score, run_rate, top_scorer, top_bowler, player (a named batter's runs or balls), last_over, target, or unknown (anything else, including forecasts or other matches).`, question);
     return { intent: out.toLowerCase().match(/[a-z_]+/)?.[0], player };
   } catch { return { intent: keywordIntent(question), player }; }
+}
+
+export async function headline(highlights) {
+  try {
+    const t = await llm('Write one short sentence summing up this cricket innings. Use no numbers.', highlights.join(' '));
+    return !t || /\d/.test(t) ? 'Innings complete.' : t;
+  } catch { return 'Innings complete.'; }
 }
