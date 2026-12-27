@@ -11,10 +11,20 @@ const api = async (path, body, token) => {
 };
 const M = '/matches/demo';
 
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+function listen(button, onError) {
+  const rec = new Speech(), form = button.form;
+  rec.lang = 'en-IN';
+  rec.onresult = e => { form.elements.question.value = e.results[0][0].transcript; form.requestSubmit(); };
+  rec.onerror = () => onError('Could not hear you. Allow the microphone or type your question.');
+  rec.start();
+}
+
 function App() {
   const [balls, setBalls] = useState([]), [chat, setChat] = useState([]), [board, setBoard] = useState([]);
   const [online, setOnline] = useState(false), [tab, setTab] = useState('Feed');
   const [me, setMe] = useState(() => JSON.parse(localStorage.getItem('me') || 'null'));
+  const [summary, setSummary] = useState(null);
   const [note, setNote] = useState(''), [answer, setAnswer] = useState('');
   const seq = useRef(null);
   const loadBoard = () => api(`${M}/leaderboard`).then(d => setBoard(d.leaderboard)).catch(e => setNote(e.message));
@@ -26,6 +36,7 @@ function App() {
       ws = new WebSocket(`${location.protocol.replace('http', 'ws')}//${location.host}/ws?matchId=demo${since}`);
       ws.onopen = () => {
         setOnline(true); loadBoard();
+        api(`${M}/summary`).then(d => setSummary(d.summary)).catch(() => {});
         api(`${M}/chat`).then(d => setChat(d.messages)).catch(e => setNote(e.message));
       };
       ws.onmessage = e => {
@@ -35,6 +46,7 @@ function App() {
           if (seq.current != null && m.seq > seq.current + 1) return ws.close(); // gap: replay
           seq.current = m.seq; setBalls(b => [...b.slice(-59), m]);
         } else if (m.type === 'commentary') setBalls(b => b.map(x => x.seq === m.seq ? { ...x, text: m.text } : x));
+        else if (m.type === 'summary') setSummary(m);
         else if (m.type === 'chat') setChat(c => [...c.slice(-49), m]);
         else loadBoard();
       };
@@ -75,6 +87,11 @@ function App() {
         <p>{Math.floor(s.legal / 6)}.{s.legal % 6} overs, run rate {s.legal ? (s.runs * 6 / s.legal).toFixed(2) : '0.00'}{s.target && `, target ${s.target}`}</p>
       </> : <p>Waiting for the first ball…</p>}
     </header>
+    {summary && <details>
+      <summary>Innings {summary.innings} summary</summary>
+      <p>{summary.headline}</p>
+      <ul>{summary.highlights.map(h => <li key={h}>{h}</li>)}</ul>
+    </details>}
     <nav>{['Feed', 'Predict', 'Chat', 'Ask'].map(t => <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); setNote(''); }}>{t}</button>)}</nav>
     {note && <p role="alert">{note}</p>}
     {tab === 'Feed' && <ol aria-live="polite">
@@ -100,7 +117,8 @@ function App() {
     </section>}
     {tab === 'Ask' && <section>
       {me ? <form className="stack" onSubmit={submit(async d => { setAnswer('Checking…'); try { setAnswer((await api(`${M}/ask`, d, me.token)).answer); } catch (e) { setAnswer(''); throw e; } })}>
-        <input name="question" aria-label="Question" placeholder="Who is the top scorer?" required /><button>Ask the match</button></form> : login}
+        <input name="question" aria-label="Question" placeholder="Who is the top scorer?" required /><button>Ask the match</button>
+        {Speech && <button type="button" onClick={e => listen(e.currentTarget, setNote)}>Speak your question</button>}</form> : login}
       <p aria-live="polite">{answer}</p>
     </section>}
   </main>;

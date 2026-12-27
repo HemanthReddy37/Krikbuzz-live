@@ -5,7 +5,7 @@ main{max-width:34rem;margin:auto}header{background:#0f3d2e;color:#fff;padding:1r
 nav{display:flex;position:sticky;top:0;background:#fff}nav button{flex:1;border:0;background:none;color:inherit}
 nav [aria-pressed=true]{border-bottom:4px solid #b3261e}
 button,input{font:inherit;min-height:44px;padding:.5rem}:focus-visible{outline:3px solid #e8a200}
-section,[role=alert]{padding:0 1rem}[role=alert]{color:#b3261e}ol{list-style:none;padding:0 1rem}
+details{padding:.5rem 1rem}section,[role=alert]{padding:0 1rem}[role=alert]{color:#b3261e}ol{list-style:none;padding:0 1rem}
 li{display:flex;gap:.75rem;padding:.5rem 0;border-bottom:1px solid #d5ded9;overflow-wrap:anywhere}li b:last-child:not(:first-child){margin-left:auto}
 .ball{flex:none;width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;background:#dfe7e3}
 .big{background:#ffd23f}.out{background:#b3261e;color:#fff}.stack{display:grid;gap:.5rem}
